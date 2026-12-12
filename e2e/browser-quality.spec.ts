@@ -273,6 +273,13 @@ test.describe('offline service worker', () => {
     await page.getByRole('button', { name: 'Later' }).click();
     await expect(updatePrompt).toBeHidden();
 
+    // Keep the simulated release stable across reloads. Re-registering the
+    // preview server's original /sw.js would race the waiting update.
+    await page.addInitScript(() => {
+      const register = navigator.serviceWorker.register.bind(navigator.serviceWorker);
+      navigator.serviceWorker.register = (url, options) =>
+        register(url === '/sw.js' ? '/sw-update.js' : url, options);
+    });
     await page.reload();
     await expect(updatePrompt).toContainText('Update ready');
 

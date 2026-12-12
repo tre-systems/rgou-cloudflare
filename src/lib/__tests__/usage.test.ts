@@ -5,6 +5,7 @@ import {
   gameStartedUsage,
   parseUsageEvent,
   setUsageChoice,
+  syncVisitCount,
   reportUsage,
   usageDataPoint,
 } from '../usage';
@@ -85,6 +86,44 @@ describe('usage reporting', () => {
     expect(
       parseUsageEvent({ ...gameStartedUsage('ml', 'player2'), playerId: 'secret' })
     ).toBeNull();
+  });
+
+  it('gates visits before loading and stops late reports after withdrawal', () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('location', { hostname: 'gameofur.org' });
+    const config = document.createElement('meta');
+    config.name = 'visit-config';
+    config.content = '{"spa":false}';
+    document.head.appendChild(config);
+    const visits = () => document.querySelectorAll('script[data-cf-beacon]');
+    try {
+      setUsageChoice(true);
+      syncVisitCount();
+      setUsageChoice(false);
+      vi.advanceTimersByTime(9000);
+      expect(visits()).toHaveLength(0);
+      setUsageChoice(true);
+      vi.stubGlobal('navigator', { globalPrivacyControl: true });
+      syncVisitCount();
+      vi.advanceTimersByTime(9000);
+      expect(visits()).toHaveLength(0);
+      vi.stubGlobal('navigator', { userAgent: 'Firefox' });
+      syncVisitCount();
+      syncVisitCount();
+      vi.advanceTimersByTime(9000);
+      expect(visits()).toHaveLength(1);
+      setUsageChoice(false);
+      syncVisitCount();
+      expect(visits()).toHaveLength(0);
+      const policy = document.querySelector('meta[http-equiv="Content-Security-Policy"]');
+      expect(policy?.getAttribute('content')).toMatch(/^connect-src 'self' https:\/\/\*\.sentry\.io$/);
+      policy?.remove();
+    } finally {
+      config.remove();
+      setUsageChoice(true);
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
   });
 
   it('sends no identifiers and respects privacy settings and opt-out', () => {

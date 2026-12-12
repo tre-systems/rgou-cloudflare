@@ -142,3 +142,42 @@ export function reportUsage(event: UsageEvent): void {
     }).catch(() => undefined);
   }
 }
+
+let visitTimer: number | undefined;
+let visitLoaded = false;
+
+function canCountVisit() {
+  return location.hostname === 'gameofur.org' && !navigator.webdriver && usageChoice() === 'on' && !AUTOMATED_USER_AGENT.test(navigator.userAgent);
+}
+
+export function syncVisitCount() {
+  if (!canCountVisit()) {
+    window.clearTimeout(visitTimer);
+    visitTimer = undefined;
+    const script = document.getElementById('visit-counter');
+    if (script) {
+      // Removing the script cannot unregister its page-hide callbacks. Block
+      // late reports for this document without reloading an active game.
+      const policy = document.createElement('meta');
+      policy.httpEquiv = 'Content-Security-Policy';
+      policy.content = "connect-src 'self' https://*.sentry.io";
+      document.head.appendChild(policy);
+      script.remove();
+    }
+    return;
+  }
+  if (visitLoaded || visitTimer !== undefined) return;
+  visitTimer = window.setTimeout(() => {
+    visitTimer = undefined;
+    if (!canCountVisit()) return;
+    const config = document.querySelector('meta[name="visit-config"]')?.getAttribute('content');
+    if (!config) return;
+    const script = document.createElement('script');
+    script.id = 'visit-counter';
+    script.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+    script.referrerPolicy = 'no-referrer';
+    script.setAttribute('data-cf-beacon', config);
+    visitLoaded = true;
+    document.head.appendChild(script);
+  }, 8000);
+}

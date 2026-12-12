@@ -162,6 +162,8 @@ flowchart LR
 
 In-progress games, settings, the selected watch matchup, and personal win/loss statistics are stored only in browser local storage. Watch-mode matches are excluded from personal statistics.
 
+The footer's Privacy choice also gates Cloudflare Web Analytics. On the production game page the browser rechecks permission after eight seconds before loading the visit and load-time script, with SPA tracking disabled. Withdrawal cancels pending work and blocks further reports to Cloudflare Insights for this document. Re-enabling after a visit has been counted allows a new visit on the next page load.
+
 The browser sends optional game starts and finishes to the same-origin `/api/usage` endpoint. The Worker validates the event and writes it to Cloudflare Analytics Engine (`app_usage`, index `rgou`, [three months](https://developers.cloudflare.com/analytics/analytics-engine/limits/)). Schema 3 keeps the game fields in place (mode, participants, starter, result, moves and duration), leaves the two identifier slots empty and records the version in `blob9`. Compare aggregate starts and finishes, not individual journeys. Privacy settings persist only an opt-out in local storage. Browser privacy signals, unavailable storage and automation suppress reporting. `?telemetry=off` suppresses reports; a URL cannot opt someone back in.
 
 ## Deployment
