@@ -27,7 +27,7 @@
   "inputs": {
     "python_lock": {
       "path": "ml/uv.lock",
-      "sha256": "13398499150baf45304732fd1cb1334b771a95d3bcc439066cf574c4d814cf9f"
+      "sha256": "0c4b0a7c596a7cdc7c89e44daed4e3028314f60784321ef39906f4396cf69a76"
     },
     "python_project": {
       "path": "ml/pyproject.toml",
