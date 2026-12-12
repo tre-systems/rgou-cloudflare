@@ -98,6 +98,7 @@
     "wrangler": "4.151.1"
   },
   "overrides": {
+    "ws@^8": "8.23.1",
     "@esbuild-kit/core-utils": {
       "esbuild": "0.25.12"
     },

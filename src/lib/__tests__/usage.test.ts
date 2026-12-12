@@ -4,10 +4,9 @@ import {
   gameCompletedUsage,
   gameStartedUsage,
   parseUsageEvent,
-  parseUsagePayload,
+  setUsageChoice,
   reportUsage,
   usageDataPoint,
-  type UsagePayload,
 } from '../usage';
 import { MAX_GAME_HISTORY } from '../schemas';
 
@@ -25,25 +24,10 @@ describe('usage reporting', () => {
       player2: 'classic',
       startedBy: 'player1',
     });
-    const payload = {
-      ...started,
-      deviceId: '00000000-0000-4000-8000-000000000001',
-      sessionId: '00000000-0000-4000-8000-000000000002',
-    } satisfies UsagePayload;
-    expect(parseUsagePayload(payload)).toEqual(payload);
-    expect(usageDataPoint(payload)).toEqual({
+    expect(parseUsageEvent({ ...started, deviceId: crypto.randomUUID() })).toBeNull();
+    expect(usageDataPoint(started)).toEqual({
       indexes: ['rgou'],
-      blobs: [
-        'game_started',
-        'classic',
-        'human',
-        'classic',
-        'player1',
-        '',
-        payload.deviceId,
-        payload.sessionId,
-        '2',
-      ],
+      blobs: ['game_started', 'classic', 'human', 'classic', 'player1', '', '', '', '3'],
       doubles: [1, 0, 0],
     });
   });
@@ -103,20 +87,31 @@ describe('usage reporting', () => {
     ).toBeNull();
   });
 
-  it('uses sendBeacon when available and fetch as a fallback', () => {
-    const event = gameStartedUsage('heuristic', 'player1');
-    const beacon = vi.fn(() => true);
-    Object.defineProperty(navigator, 'sendBeacon', { configurable: true, value: beacon });
-    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response());
-    reportUsage(event);
-    expect(beacon).toHaveBeenCalledOnce();
-    expect(fetchMock).not.toHaveBeenCalled();
-
-    beacon.mockReturnValue(false);
-    reportUsage(event);
-    expect(fetchMock).toHaveBeenCalledWith(
-      '/api/usage',
-      expect.objectContaining({ method: 'POST' })
-    );
+  it('sends no identifiers and respects privacy settings and opt-out', () => {
+    const event = gameStartedUsage('classic', 'player1');
+    const fetchMock = vi.fn().mockResolvedValue(new Response());
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0' });
+      reportUsage(event);
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/usage',
+        expect.objectContaining({
+          credentials: 'omit',
+          body: JSON.stringify(event),
+          keepalive: true,
+        })
+      );
+      setUsageChoice(false);
+      reportUsage(event);
+      setUsageChoice(true);
+      vi.stubGlobal('navigator', { globalPrivacyControl: true });
+      reportUsage(event);
+      vi.stubGlobal('navigator', { doNotTrack: '1' });
+      reportUsage(event);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

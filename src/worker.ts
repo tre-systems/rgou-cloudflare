@@ -1,6 +1,6 @@
 import { getCanonicalRedirectUrl } from './lib/canonical-host';
 import { isScannerPath } from './lib/scanner-path';
-import { parseUsagePayload, usageDataPoint } from './lib/usage';
+import { parseUsageEvent, usageDataPoint } from './lib/usage';
 
 const MAX_USAGE_BODY_BYTES = 512;
 const AUTOMATED_USER_AGENT =
@@ -101,7 +101,7 @@ async function recordUsage(request: Request, env: Env): Promise<Response> {
     return textResponse(error instanceof RangeError ? 413 : 400, 'Invalid request');
   }
 
-  const event = parseUsagePayload(body);
+  const event = parseUsageEvent(body);
   if (!event) return textResponse(400, 'Invalid request');
   if (!env.APP_USAGE) return textResponse(503, 'Usage reporting unavailable');
 

@@ -1,3 +1,4 @@
+import GamePrivacy from './GamePrivacy';
 import { useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Code2, ExternalLink, Heart, Scale } from 'lucide-react';
@@ -209,7 +210,7 @@ export default function RoyalGameOfUr() {
             </motion.div>
           </div>
 
-          <footer className="flex items-center justify-center border-t border-line-soft pt-3 text-xs text-muted sm:justify-between sm:pt-5">
+          <footer className="flex flex-wrap gap-y-3 items-center justify-center border-t border-line-soft pt-3 text-xs text-muted sm:justify-between sm:pt-5">
             <span className="hidden sm:inline">Open source · Built for the web</span>
             <div className="flex items-center gap-5">
               <a
@@ -241,6 +242,7 @@ export default function RoyalGameOfUr() {
                 Support the project
               </a>
             </div>
+            <GamePrivacy />
           </footer>
         </div>
 
